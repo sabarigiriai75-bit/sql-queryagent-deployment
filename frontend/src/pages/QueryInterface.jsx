@@ -133,59 +133,63 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
   const currentDbObj = databases.find((d) => d.id === selectedDb);
 
   return (
-    <div style={styles.container} className="animate-fade-in">
+    <div className="sqa-section animate-fade-in">
       {/* Heading */}
-      <div style={styles.header}>
+      <div className="sqa-page-header">
         <div>
-          <h1 style={{ marginBottom: '8px', fontSize: '34px', fontWeight: '700', letterSpacing: '-0.01em', color: '#FFFFFF' }}>
-            SQL QueryAgent
-          </h1>
-          <p style={styles.subtitle}>
+          <h1 className="sqa-page-title">SQL QueryAgent</h1>
+          <p className="sqa-page-subtitle">
             Ask questions in natural language. Let SQL QueryAgent inspect your real schema and
-            execute accurate queries.
+            execute accurate read-only SQL queries.
           </p>
         </div>
 
         {/* AI Status Indicators */}
-        <div style={styles.statusPillsRow}>
-          <span style={styles.statusPill}>
-            <span style={styles.greenDot}></span> AI Agent Ready
+        <div className="sqa-header-actions">
+          <span className="sqa-status-pill">
+            <span className="sqa-dot-green" />
+            AI Agent Ready
           </span>
-          <span style={styles.statusPill}>
-            <span style={styles.blueDot}></span> Connected Target:{' '}
-            {currentDbObj ? currentDbObj.name : 'None'}
+          <span className="sqa-status-pill">
+            <span
+              className="sqa-dot-green"
+              style={{ backgroundColor: currentDbObj ? '#10B981' : '#71717A' }}
+            />
+            <span>
+              Connected Target:{' '}
+              <strong style={{ color: '#F4F4F5', fontWeight: '600' }}>
+                {currentDbObj ? currentDbObj.name : 'None'}
+              </strong>
+            </span>
           </span>
         </div>
       </div>
 
       {/* Main Grid */}
-      <div style={styles.mainGrid}>
+      <div className="sqa-query-grid">
         {/* LEFT COLUMN: Input & Result Flow */}
         <div style={styles.column}>
           {/* Database Selector Card */}
-          <div style={styles.card}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '8px',
-              }}
-            >
-              <label style={styles.cardLabel}>Select Database Target</label>
+          <div className="sqa-panel">
+            <div style={styles.cardHeaderRow}>
+              <label className="sqa-section-label">Select Database Target</label>
               {currentDbObj && (
-                <span style={{ fontSize: '13px', color: '#10B981', fontWeight: '600' }}>
-                  ● Active Target ID: {currentDbObj.id.slice(0, 8)}...
+                <span className="sqa-mono" style={{ fontSize: '12px', color: '#4ADE80', fontWeight: '500' }}>
+                  ● Target ID: {currentDbObj.id.slice(0, 8)}...
                 </span>
               )}
             </div>
 
             {databases.length === 0 ? (
               <div style={styles.noDbWarning}>
-                <span>⚠️ No active databases connected. Please connect a database first.</span>
+                <span>No active databases connected. Please connect a database first.</span>
               </div>
             ) : (
-              <select value={selectedDb} onChange={handleDatabaseChange} style={styles.selectInput}>
+              <select
+                value={selectedDb}
+                onChange={handleDatabaseChange}
+                className="sqa-select"
+              >
                 {databases.map((db) => (
                   <option key={db.id} value={db.id}>
                     {db.name} — [{db.type?.toUpperCase()}] {db.host}:
@@ -195,35 +199,21 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
               </select>
             )}
 
-            {/* Target Details Badge */}
+            {/* Active Target Summary Strip */}
             {currentDbObj && (
               <div style={styles.activeTargetCard}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span
-                      style={{
-                        fontSize: '13px',
-                        fontWeight: '700',
-                        color: '#10B981',
-                        letterSpacing: '0.05em',
-                      }}
-                    >
-                      ● ACTIVE TARGET
+                <div style={styles.activeTargetRow}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span className="sqa-connected-badge">
+                      <span className="sqa-dot-green" />
+                      Active Target
                     </span>
-                    <strong style={{ color: '#FFFFFF', fontSize: '16px' }}>
+                    <strong style={{ color: '#F4F4F5', fontSize: '14.5px', fontWeight: '600' }}>
                       {currentDbObj.name}
                     </strong>
-                    <span style={styles.engineBadge}>{currentDbObj.type?.toUpperCase()}</span>
+                    <span className="sqa-engine-badge">{currentDbObj.type?.toUpperCase()}</span>
                   </div>
-                  <div style={{ fontSize: '14px', color: '#38BDF8', fontFamily: 'monospace' }}>
+                  <div className="sqa-mono" style={{ fontSize: '12.5px', color: '#A1A1AA' }}>
                     {currentDbObj.host}:
                     {currentDbObj.port || (currentDbObj.type === 'mysql' ? 3306 : '')}/
                     {currentDbObj.database}
@@ -233,16 +223,27 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
             )}
           </div>
 
-          {/* Question Input Textarea */}
-          <div style={styles.card}>
-            <label style={styles.cardLabel}>What would you like to know?</label>
+          {/* Question Input Composer */}
+          <div className="sqa-panel">
+            <div style={styles.cardHeaderRow}>
+              <label className="sqa-section-label">What would you like to know?</label>
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  style={styles.clearPromptBtn}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
             <textarea
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={databases.length === 0}
               placeholder="e.g. Show the total number of students in each department, sorted from highest to lowest..."
-              rows={5}
-              style={styles.textarea}
+              rows={4}
+              className="sqa-textarea"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -252,20 +253,30 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
             />
 
             <div style={styles.inputFooterRow}>
-              <span style={{ fontSize: '14px', color: '#888888' }}>
-                Press Enter to execute query on the selected database
+              <span style={{ fontSize: '12.5px', color: '#71717A' }}>
+                Press <kbd style={styles.kbd}>Enter</kbd> to run · <kbd style={styles.kbd}>Shift + Enter</kbd> for new line
               </span>
 
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => handleQuery()}
-                  disabled={loading || databases.length === 0}
-                  style={styles.btnPrimary}
-                >
-                  {loading ? 'Executing on Target DB...' : 'Run Query'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleQuery()}
+                disabled={loading || databases.length === 0}
+                className="sqa-btn-primary"
+              >
+                {loading ? (
+                  <>
+                    <span style={styles.btnSpinner} />
+                    Executing on Target DB...
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    Run Query
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -276,13 +287,11 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
           {result && (
             <div style={styles.resultContainer} className="animate-fade-in">
               {/* Step 1: User Question */}
-              <div style={styles.stepBox}>
-                <div
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                >
-                  <span style={styles.stepTag}>USER QUESTION</span>
+              <div className="sqa-panel">
+                <div style={styles.stepHeaderRow}>
+                  <span style={styles.stepTag}>01 · User Question</span>
                   {result.database_name && (
-                    <span style={{ fontSize: '13px', color: '#10B981', fontFamily: 'monospace' }}>
+                    <span className="sqa-mono" style={{ fontSize: '12px', color: '#4ADE80' }}>
                       Target: {result.database_name}
                     </span>
                   )}
@@ -290,11 +299,11 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
                 <p style={styles.stepQuestionText}>"{result.query || query}"</p>
               </div>
 
-              <div style={styles.stepArrow}>↓</div>
+              <div style={styles.stepConnector} aria-hidden="true" />
 
               {/* Step 2: AI Understanding & Database Verification */}
-              <div style={styles.stepBox}>
-                <span style={styles.stepTag}>DATABASE & INTENT VERIFICATION</span>
+              <div className="sqa-panel">
+                <span style={styles.stepTag}>02 · Database &amp; Intent Verification</span>
                 <p style={styles.stepDetailText}>
                   {result.success
                     ? `Verified connection to database "${
@@ -306,23 +315,18 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
                 </p>
               </div>
 
-              <div style={styles.stepArrow}>↓</div>
+              <div style={styles.stepConnector} aria-hidden="true" />
 
               {/* Step 3: Generated SQL Block */}
-              <div style={styles.stepBox}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '8px',
-                  }}
-                >
-                  <span style={styles.stepTag}>GENERATED SQL</span>
+              <div className="sqa-panel">
+                <div style={styles.stepHeaderRow}>
+                  <span style={styles.stepTag}>03 · Generated SQL</span>
                   {result.executed_sql && (
                     <button
+                      type="button"
                       onClick={() => copyToClipboard(result.executed_sql)}
-                      style={styles.copyBtn}
+                      className="sqa-btn-secondary sqa-btn-sm"
+                      style={{ padding: '4px 10px', fontSize: '12px' }}
                     >
                       {copiedSql ? '✓ Copied' : 'Copy SQL'}
                     </button>
@@ -330,7 +334,7 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
                 </div>
 
                 <div style={styles.sqlCodeBlock}>
-                  <code>
+                  <code className="sqa-mono" style={{ fontSize: '13.5px', lineHeight: '1.6' }}>
                     {result.executed_sql ||
                       (result.success
                         ? '-- SQL not available'
@@ -339,72 +343,56 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
                 </div>
               </div>
 
-              <div style={styles.stepArrow}>↓</div>
+              <div style={styles.stepConnector} aria-hidden="true" />
 
               {/* Step 4: Query Execution Results */}
-              <div style={styles.stepBox}>
+              <div className="sqa-panel">
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     flexWrap: 'wrap',
-                    gap: '8px',
-                    marginBottom: '12px',
+                    gap: '10px',
+                    marginBottom: '14px',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={styles.stepTag}>QUERY RESULT</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={styles.stepTag}>04 · Query Result</span>
                     {result.success && result.row_count !== undefined && (
-                      <span
-                        style={{
-                          fontSize: '13px',
-                          color: '#38BDF8',
-                          background: 'rgba(56, 189, 248, 0.1)',
-                          padding: '3px 10px',
-                          borderRadius: '4px',
-                          fontWeight: '500',
-                        }}
-                      >
-                        {result.row_count} records returned
+                      <span className="sqa-connected-badge">
+                        {result.row_count} {result.row_count === 1 ? 'record' : 'records'} returned
                       </span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     {result.rows && result.rows.length > 0 && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: '4px',
-                          background: '#080808',
-                          padding: '2px',
-                          borderRadius: '4px',
-                          border: '1px solid rgba(255,255,255,0.1)',
-                        }}
-                      >
+                      <div style={styles.viewSwitchGroup}>
                         <button
+                          type="button"
                           onClick={() => setActiveTab('table')}
                           style={{
                             ...styles.viewTabBtn,
-                            background: activeTab === 'table' ? '#222' : 'transparent',
-                            color: activeTab === 'table' ? '#FFF' : '#888',
+                            background: activeTab === 'table' ? '#18181B' : 'transparent',
+                            color: activeTab === 'table' ? '#F4F4F5' : '#71717A',
                           }}
                         >
                           Table
                         </button>
                         <button
+                          type="button"
                           onClick={() => setActiveTab('text')}
                           style={{
                             ...styles.viewTabBtn,
-                            background: activeTab === 'text' ? '#222' : 'transparent',
-                            color: activeTab === 'text' ? '#FFF' : '#888',
+                            background: activeTab === 'text' ? '#18181B' : 'transparent',
+                            color: activeTab === 'text' ? '#F4F4F5' : '#71717A',
                           }}
                         >
                           Raw
                         </button>
                       </div>
                     )}
-                    <span style={{ fontSize: '13px', color: '#888888' }}>
+                    <span className="sqa-mono" style={{ fontSize: '12px', color: '#71717A' }}>
                       {new Date(result.timestamp || Date.now()).toLocaleTimeString()}
                     </span>
                   </div>
@@ -412,37 +400,37 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
 
                 <div
                   style={{
-                    background: result.success ? '#0D0D0D' : '#1A0808',
+                    background: result.success ? '#070709' : 'rgba(239, 68, 68, 0.06)',
                     border: `1px solid ${
-                      result.success ? 'rgba(255,255,255,0.1)' : 'rgba(239, 68, 68, 0.3)'
+                      result.success ? 'rgba(255, 255, 255, 0.08)' : 'rgba(239, 68, 68, 0.28)'
                     }`,
-                    borderRadius: '8px',
-                    padding: '16px',
+                    borderRadius: '10px',
+                    padding: result.success && activeTab === 'table' && result.rows?.length > 0 ? '0' : '14px 16px',
+                    overflow: 'hidden',
                     minWidth: 0,
                   }}
                 >
                   {result.success ? (
                     activeTab === 'table' && result.rows && result.rows.length > 0 ? (
-                      // Wrapper scrolls horizontally; table keeps its natural width
                       <div style={styles.tableScrollWrapper}>
-                        <table style={styles.resultTable}>
+                        <table className="sqa-table">
                           <thead>
                             <tr>
                               {result.columns.map((col) => (
-                                <th key={col} style={styles.tableHeader}>
-                                  {col}
-                                </th>
+                                <th key={col}>{col}</th>
                               ))}
                             </tr>
                           </thead>
                           <tbody>
                             {result.rows.map((row, rIdx) => (
-                              <tr key={rIdx} style={styles.tableRow}>
+                              <tr key={rIdx}>
                                 {result.columns.map((col) => (
-                                  <td key={col} style={styles.tableCell}>
-                                    {row[col] !== null && row[col] !== undefined
-                                      ? String(row[col])
-                                      : 'NULL'}
+                                  <td key={col}>
+                                    {row[col] !== null && row[col] !== undefined ? (
+                                      String(row[col])
+                                    ) : (
+                                      <span style={{ color: '#52525B', fontStyle: 'italic' }}>NULL</span>
+                                    )}
                                   </td>
                                 ))}
                               </tr>
@@ -451,11 +439,11 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
                         </table>
                       </div>
                     ) : (
-                      <pre style={styles.rawOutputCode}>{result.result}</pre>
+                      <pre className="sqa-mono" style={styles.rawOutputCode}>{result.result}</pre>
                     )
                   ) : (
-                    <div style={{ color: '#F87171', fontSize: '15px', lineHeight: '1.6' }}>
-                      <strong>❌ Error:</strong> {result.result || result.error}
+                    <div style={{ color: '#F87171', fontSize: '13.5px', lineHeight: '1.6' }}>
+                      <strong>Error:</strong> {result.result || result.error}
                     </div>
                   )}
                 </div>
@@ -467,65 +455,67 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
         {/* RIGHT COLUMN: Examples & Stats */}
         <div style={styles.column}>
           {/* Example Prompts */}
-          <div style={styles.card}>
-            <h3 style={styles.sidebarHeading}>Example Questions</h3>
-            <p style={{ fontSize: '14px', color: '#888888', marginTop: '4px', marginBottom: '10px' }}>
-              Click any question to load and execute on the active target database:
+          <div className="sqa-panel">
+            <h3 className="sqa-section-label">Example Questions</h3>
+            <p style={{ fontSize: '13px', color: '#71717A', marginTop: '6px', marginBottom: '12px' }}>
+              Click any prompt to run on the active database:
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {exampleQuestions.map((ex, idx) => (
-                <div
+                <button
+                  type="button"
                   key={idx}
                   onClick={() => {
                     setQuery(ex);
                     handleQuery(ex);
                   }}
-                  style={styles.exampleChip}
+                  className="sqa-example-chip"
                 >
-                  <span style={{ fontSize: '16px' }}>💬</span>
-                  <span style={{ flex: 1, fontSize: '14.5px', lineHeight: '1.5' }}>{ex}</span>
-                </div>
+                  <span style={{ flex: 1, lineHeight: '1.45' }}>{ex}</span>
+                  <span style={{ color: '#4ADE80', fontSize: '13px', flexShrink: 0, marginTop: '1px' }}>→</span>
+                </button>
               ))}
             </div>
           </div>
 
           {/* Quick Stats Card */}
-          <div style={styles.card}>
-            <h3 style={styles.sidebarHeading}>System Stats</h3>
+          <div className="sqa-panel">
+            <h3 className="sqa-section-label">System Stats</h3>
             <div
               style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '12px',
+                gap: '10px',
                 marginTop: '12px',
               }}
             >
               <div style={styles.miniStatBox}>
                 <div style={styles.miniStatValue}>{databases.length}</div>
-                <div style={styles.miniStatLabel}>DATABASES</div>
+                <div style={styles.miniStatLabel}>Databases</div>
               </div>
               <div style={styles.miniStatBox}>
                 <div style={styles.miniStatValue}>{history.length}</div>
-                <div style={styles.miniStatLabel}>QUERIES</div>
+                <div style={styles.miniStatLabel}>Queries</div>
               </div>
             </div>
           </div>
 
           {/* Recent Query History */}
-          <div style={styles.card}>
-            <h3 style={styles.sidebarHeading}>Recent Query History</h3>
+          <div className="sqa-panel">
+            <h3 className="sqa-section-label">Recent Query History</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
               {history.length === 0 ? (
-                <p style={{ fontSize: '14px', color: '#888888' }}>No queries executed yet.</p>
+                <p style={{ fontSize: '13px', color: '#71717A' }}>No queries executed yet.</p>
               ) : (
                 history.slice(0, 6).map((item, idx) => (
-                  <div
+                  <button
+                    type="button"
                     key={idx}
                     onClick={() => {
                       setQuery(item.query);
                       handleQuery(item.query);
                     }}
-                    style={styles.historyItem}
+                    className="sqa-history-item"
                   >
                     <div
                       style={{
@@ -535,26 +525,39 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
                         gap: '8px',
                       }}
                     >
-                      <span style={{ fontSize: '14px', fontWeight: '500', color: '#E5E5E5' }}>
-                        {item.query.length > 36 ? item.query.substring(0, 36) + '...' : item.query}
-                      </span>
                       <span
                         style={{
-                          fontSize: '12px',
-                          color: item.success ? '#10B981' : '#EF4444',
-                          fontWeight: '700',
+                          fontSize: '13px',
+                          fontWeight: '500',
+                          color: '#E4E4E7',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {item.success ? '✓ SUCCESS' : '✕ FAIL'}
+                        {item.query}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          color: item.success ? '#4ADE80' : '#F87171',
+                          background: item.success ? 'rgba(16, 185, 129, 0.10)' : 'rgba(239, 68, 68, 0.10)',
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                          fontWeight: '600',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {item.success ? 'SUCCESS' : 'FAIL'}
                       </span>
                     </div>
                     {item.database_name && (
-                      <div style={{ fontSize: '12px', color: '#888888', marginTop: '4px' }}>
+                      <div className="sqa-mono" style={{ fontSize: '11.5px', color: '#71717A', marginTop: '5px' }}>
                         DB: {item.database_name}
                       </div>
                     )}
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -565,232 +568,141 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
   );
 }
 
-// Styling definitions
 const styles = {
-  container: {
-    width: '100%',
-    maxWidth: 'none',
-    margin: 0,
-    padding: '32px 0',
-    boxSizing: 'border-box',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: '28px',
-    flexWrap: 'wrap',
-    gap: '16px',
-  },
-  title: {
-    fontSize: '34px',
-    fontWeight: '700',
-    letterSpacing: '-0.01em',
-    color: '#FFFFFF',
-    margin: 0,
-  },
-  subtitle: {
-    fontSize: '15px',
-    color: '#A0A0A0',
-    marginTop: '6px',
-    lineHeight: '1.5',
-  },
-  statusPillsRow: {
-    display: 'flex',
-    gap: '10px',
-    flexWrap: 'wrap',
-  },
-  statusPill: {
-    background: '#0D0D0D',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    borderRadius: '20px',
-    padding: '7px 14px',
-    fontSize: '14px',
-    color: '#A0A0A0',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    fontWeight: '500',
-  },
-  greenDot: {
-    width: '7px',
-    height: '7px',
-    borderRadius: '50%',
-    backgroundColor: '#10B981',
-  },
-  blueDot: {
-    width: '7px',
-    height: '7px',
-    borderRadius: '50%',
-    backgroundColor: '#3B82F6',
-  },
-  // minmax(0, 1fr) stops a wide table from pushing the grid off-centre
-  mainGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) 340px',
-    gap: '24px',
-    width: '100%',
-    alignItems: 'start',
-  },
   column: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '20px',
+    gap: '18px',
     minWidth: 0,
   },
-  card: {
-    background: '#101010',
-    border: '1px solid rgba(255, 255, 255, 0.10)',
-    borderRadius: '12px',
-    padding: '22px',
-    minWidth: 0,
-    boxSizing: 'border-box',
+  cardHeaderRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '10px',
+    marginBottom: '10px',
+    flexWrap: 'wrap',
   },
-  cardLabel: {
-    fontSize: '16px',
-    fontWeight: '600',
-    color: '#A0A0A0',
-    display: 'block',
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-  },
-  selectInput: {
-    width: '100%',
-    padding: '12px 14px',
-    background: '#080808',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    borderRadius: '8px',
-    color: '#FFFFFF',
-    fontSize: '15px',
-    outline: 'none',
-    boxSizing: 'border-box',
+  clearPromptBtn: {
+    background: 'transparent',
+    border: 'none',
+    color: '#71717A',
+    fontSize: '12.5px',
+    fontWeight: '500',
+    cursor: 'pointer',
+    padding: '2px 4px',
   },
   activeTargetCard: {
     marginTop: '12px',
-    padding: '12px 14px',
-    background: '#080808',
+    padding: '11px 14px',
+    background: '#070709',
     border: '1px solid rgba(255, 255, 255, 0.08)',
     borderRadius: '8px',
   },
-  engineBadge: {
-    fontSize: '12px',
-    fontWeight: '700',
-    letterSpacing: '0.05em',
-    padding: '3px 8px',
-    background: 'rgba(255, 255, 255, 0.08)',
-    color: '#A0A0A0',
-    borderRadius: '4px',
-  },
-  textarea: {
-    width: '100%',
-    minHeight: '140px',
-    background: '#080808',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    borderRadius: '8px',
-    padding: '16px',
-    color: '#FFFFFF',
-    fontSize: '17px',
-    lineHeight: '1.6',
-    outline: 'none',
-    resize: 'vertical',
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
+  activeTargetRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '10px',
   },
   inputFooterRow: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: '10px',
-    marginTop: '12px',
+    gap: '12px',
+    marginTop: '14px',
   },
-  btnPrimary: {
-    background: '#FFFFFF',
-    color: '#000000',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '12px 28px',
-    fontSize: '16px',
-    fontWeight: '600',
-    cursor: 'pointer',
+  kbd: {
+    display: 'inline-block',
+    padding: '1px 6px',
+    fontSize: '11.5px',
+    fontFamily: 'JetBrains Mono, monospace',
+    color: '#A1A1AA',
+    background: '#141418',
+    border: '1px solid rgba(255, 255, 255, 0.12)',
+    borderRadius: '4px',
+  },
+  btnSpinner: {
+    width: '13px',
+    height: '13px',
+    border: '2px solid rgba(4, 19, 11, 0.25)',
+    borderTopColor: '#04130B',
+    borderRadius: '50%',
+    animation: 'spin 0.7s linear infinite',
   },
   noDbWarning: {
-    background: '#1A1208',
-    border: '1px solid rgba(245, 158, 11, 0.3)',
+    background: 'rgba(245, 158, 11, 0.08)',
+    border: '1px solid rgba(245, 158, 11, 0.25)',
     borderRadius: '8px',
-    padding: '14px',
+    padding: '12px 14px',
     color: '#FBBF24',
-    fontSize: '15px',
+    fontSize: '13.5px',
   },
-
-  /* Step-by-Step AI Result Styling */
   resultContainer: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '4px',
-    marginTop: '12px',
+    gap: '0',
     minWidth: 0,
   },
-  stepBox: {
-    background: '#101010',
-    border: '1px solid rgba(255, 255, 255, 0.10)',
-    borderRadius: '12px',
-    padding: '18px',
-    minWidth: 0,
-    boxSizing: 'border-box',
+  stepHeaderRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '10px',
+    marginBottom: '8px',
+    flexWrap: 'wrap',
   },
   stepTag: {
-    fontSize: '14px',
+    fontSize: '11.5px',
     fontWeight: '700',
-    letterSpacing: '0.06em',
-    color: '#38BDF8',
+    letterSpacing: '0.07em',
+    color: '#4ADE80',
     textTransform: 'uppercase',
   },
   stepQuestionText: {
-    fontSize: '18px',
+    fontSize: '15.5px',
     fontWeight: '600',
-    color: '#FFFFFF',
-    marginTop: '6px',
+    color: '#F4F4F5',
+    marginTop: '4px',
+    lineHeight: '1.5',
   },
   stepDetailText: {
-    fontSize: '15px',
-    color: '#A0A0A0',
+    fontSize: '13.5px',
+    color: '#A1A1AA',
     marginTop: '6px',
     lineHeight: '1.6',
   },
-  stepArrow: {
-    textAlign: 'center',
-    color: '#444444',
-    fontSize: '16px',
-    margin: '2px 0',
+  stepConnector: {
+    width: '1px',
+    height: '14px',
+    background: 'rgba(16, 185, 129, 0.35)',
+    margin: '0 auto',
   },
   sqlCodeBlock: {
-    background: '#080808',
-    padding: '14px',
+    background: '#070709',
+    padding: '14px 16px',
     borderRadius: '8px',
     border: '1px solid rgba(255, 255, 255, 0.08)',
     color: '#A7F3D0',
-    fontSize: '14.5px',
-    lineHeight: '1.6',
-    marginTop: '6px',
     overflowX: 'auto',
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
   },
-  copyBtn: {
-    background: 'transparent',
-    border: '1px solid rgba(255,255,255,0.12)',
-    color: '#A0A0A0',
-    borderRadius: '4px',
-    padding: '6px 12px',
-    fontSize: '13px',
-    cursor: 'pointer',
+  viewSwitchGroup: {
+    display: 'flex',
+    gap: '2px',
+    background: '#070709',
+    padding: '3px',
+    borderRadius: '6px',
+    border: '1px solid rgba(255, 255, 255, 0.10)',
   },
   viewTabBtn: {
     border: 'none',
-    padding: '5px 12px',
+    padding: '4px 10px',
     borderRadius: '4px',
-    fontSize: '13px',
+    fontSize: '12px',
     cursor: 'pointer',
     fontWeight: '500',
   },
@@ -799,90 +711,36 @@ const styles = {
     maxWidth: '100%',
     overflowX: 'auto',
     overflowY: 'auto',
-    maxHeight: '450px',
+    maxHeight: '440px',
     boxSizing: 'border-box',
   },
-  resultTable: {
-    width: '100%',
-    minWidth: 'max-content',
-    borderCollapse: 'collapse',
-    fontSize: '14px',
-  },
-  tableHeader: {
-    background: '#181818',
-    color: '#A0A0A0',
-    padding: '12px 16px',
-    textAlign: 'left',
-    fontWeight: '600',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
-    position: 'sticky',
-    top: 0,
-    whiteSpace: 'nowrap',
-    fontSize: '14px',
-  },
-  tableRow: {
-    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-  },
-  tableCell: {
-    padding: '11px 16px',
-    color: '#FFFFFF',
-    whiteSpace: 'nowrap',
-    fontSize: '14px',
-  },
   rawOutputCode: {
-    fontFamily: 'monospace',
-    fontSize: '14px',
+    fontSize: '13px',
     lineHeight: '1.6',
-    color: '#E0E0E0',
+    color: '#E4E4E7',
     whiteSpace: 'pre-wrap',
     margin: 0,
   },
-
-  /* Sidebar */
-  sidebarHeading: {
-    fontSize: '17px',
-    fontWeight: '600',
-    color: '#FFFFFF',
-    margin: 0,
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-  },
-  exampleChip: {
-    background: '#080808',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    borderRadius: '8px',
-    padding: '12px 14px',
-    fontSize: '14.5px',
-    color: '#CCCCCC',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    transition: 'all 0.15s ease',
-  },
   miniStatBox: {
-    background: '#080808',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    background: '#070709',
+    border: '1px solid rgba(255, 255, 255, 0.07)',
     borderRadius: '8px',
-    padding: '14px',
+    padding: '14px 12px',
     textAlign: 'center',
   },
   miniStatValue: {
-    fontSize: '26px',
+    fontSize: '24px',
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F4F4F5',
+    lineHeight: 1.15,
+    fontVariantNumeric: 'tabular-nums',
   },
   miniStatLabel: {
-    fontSize: '13px',
+    fontSize: '11.5px',
     fontWeight: '600',
-    color: '#888888',
-    letterSpacing: '0.05em',
-  },
-  historyItem: {
-    background: '#080808',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    borderRadius: '6px',
-    padding: '12px 14px',
-    cursor: 'pointer',
+    color: '#71717A',
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    marginTop: '6px',
   },
 };
