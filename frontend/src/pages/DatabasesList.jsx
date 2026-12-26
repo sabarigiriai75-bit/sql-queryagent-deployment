@@ -515,7 +515,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
             )}
 
             {/* Form */}
-            <form onSubmit={handleAddSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <form onSubmit={handleAddSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }} autoComplete="off">
               {/* Selectable Engine Cards */}
               <div>
                 <label className="sqa-field-label">Database Engine</label>
@@ -553,6 +553,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
                   placeholder="e.g. College Database"
                   value={addForm.db_name}
                   onChange={(e) => setAddForm({ ...addForm, db_name: e.target.value })}
+                  autoComplete="off"
                   className="sqa-input"
                   required
                 />
@@ -567,6 +568,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
                     placeholder="localhost"
                     value={addForm.host}
                     onChange={(e) => setAddForm({ ...addForm, host: e.target.value })}
+                    autoComplete="off"
                     className="sqa-input"
                     required
                   />
@@ -577,6 +579,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
                     type="number"
                     value={addForm.port}
                     onChange={(e) => setAddForm({ ...addForm, port: e.target.value })}
+                    autoComplete="off"
                     className="sqa-input"
                     required
                   />
@@ -591,6 +594,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
                   placeholder="college_db"
                   value={addForm.database}
                   onChange={(e) => setAddForm({ ...addForm, database: e.target.value })}
+                  autoComplete="off"
                   className="sqa-input"
                   required
                 />
@@ -605,6 +609,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
                     placeholder="root"
                     value={addForm.username}
                     onChange={(e) => setAddForm({ ...addForm, username: e.target.value })}
+                    autoComplete="off"
                     className="sqa-input"
                     required
                   />
@@ -616,6 +621,7 @@ export default function DatabasesList({ onSelectDatabaseForQuery, onOpenQueryTab
                     placeholder="••••••••"
                     value={addForm.password}
                     onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                    autoComplete="new-password"
                     className="sqa-input"
                   />
                 </div>

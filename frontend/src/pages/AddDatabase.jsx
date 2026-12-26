@@ -86,7 +86,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={styles.form}>
+        <form onSubmit={handleSubmit} style={styles.form} autoComplete="off">
           {/* Selectable Engine Cards */}
           <div>
             <label className="sqa-field-label">Database Engine</label>
@@ -124,6 +124,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
               value={formData.db_name}
               onChange={handleChange}
               placeholder="e.g. Office Management Database"
+              autoComplete="off"
               required
               className="sqa-input"
             />
@@ -140,6 +141,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
                     value={formData.host}
                     onChange={handleChange}
                     placeholder="localhost"
+                    autoComplete="off"
                     required
                     className="sqa-input"
                   />
@@ -151,6 +153,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
                     name="port"
                     value={formData.port}
                     onChange={handleChange}
+                    autoComplete="off"
                     required
                     className="sqa-input"
                   />
@@ -166,6 +169,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
                     value={formData.username}
                     onChange={handleChange}
                     placeholder="root"
+                    autoComplete="off"
                     required
                     className="sqa-input"
                   />
@@ -178,6 +182,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
+                    autoComplete="new-password"
                     className="sqa-input"
                   />
                 </div>
@@ -195,6 +200,7 @@ export default function AddDatabase({ onSuccessRedirect, onCancel }) {
               value={formData.database}
               onChange={handleChange}
               placeholder={isSqlite ? 'e.g., college.db' : 'e.g., office_management_db'}
+              autoComplete="off"
               required
               className="sqa-input"
             />
