@@ -99,6 +99,15 @@ class DatabaseManager:
                     "message": "Database name is required.",
                 }
 
+            if clean_db_type == "sqlite":
+                resolved_db = os.path.abspath(clean_database)
+                app_db_path = os.path.abspath("sql_agent_app.db")
+                if resolved_db == app_db_path:
+                    return {
+                        "success": False,
+                        "message": "Access to internal application database is not permitted.",
+                    }
+
             test_conn = DatabaseConnection(
                 user_id=user_id,
                 db_name=db_name,
@@ -316,6 +325,7 @@ class DatabaseManager:
             .filter(
                 DatabaseConnection.id == connection_id,
                 DatabaseConnection.user_id == user_id,
+                DatabaseConnection.is_active == True,
             )
             .first()
         )

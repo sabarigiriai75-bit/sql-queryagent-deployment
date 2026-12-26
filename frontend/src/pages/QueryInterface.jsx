@@ -49,6 +49,10 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
           setSelectedDb(preferred.id);
           localStorage.setItem('sql_agent_selected_db_id', preferred.id);
           if (onSelectDb) onSelectDb(preferred.id);
+        } else {
+          setSelectedDb('');
+          localStorage.removeItem('sql_agent_selected_db_id');
+          if (onSelectDb) onSelectDb('');
         }
       }
     } catch (err) {
@@ -92,7 +96,6 @@ export default function QueryInterface({ selectedDbId, onSelectDb }) {
       const res = await axios.post(`${API_BASE}/api/query`, {
         query: qToRun,
         connection_id: selectedDb,
-        user_id: 'user1',
       });
       setResult(res.data);
       fetchHistory();
