@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from slowapi import Limiter
@@ -10,21 +9,17 @@ from slowapi.middleware import SlowAPIMiddleware
 from sql_agent import query_database
 from database import get_db, engine
 from db_manager import DatabaseManager
-from models import DatabaseConnection, QueryLog, User, UserSession, Base
+from models import DatabaseConnection, QueryLog, Base
 from security import validate_query
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import List, Optional
-import hashlib
-import hmac
-import secrets
-import re
 import uuid
 import os
 
 # Create tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
-# ── Rate limiter ─────────────────────────────────────────────────────────────
+# ── Rate limiter (10 requests / minute per IP) ──────────────────────────────
 limiter = Limiter(key_func=get_remote_address, default_limits=["100/minute"])
 
 app = FastAPI(
@@ -49,73 +44,15 @@ app.add_middleware(
 )
 
 
-# ============= AUTHENTICATION HELPERS =============
-
-bearer_scheme = HTTPBearer(auto_error=False)
-SESSION_TTL_DAYS = 7
-USERNAME_PATTERN = re.compile(r"^[a-z0-9._@-]{3,50}$")
-
-
-def _hash_password(password: str) -> str:
-    salt = os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
-    return f"{salt.hex()}${digest.hex()}"
-
-
-def _verify_password(password: str, stored_hash: str) -> bool:
-    try:
-        salt_hex, digest_hex = stored_hash.split("$", 1)
-        salt = bytes.fromhex(salt_hex)
-        expected = bytes.fromhex(digest_hex)
-        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
-        return hmac.compare_digest(actual, expected)
-    except Exception:
-        return False
-
-
-def _hash_token(raw_token: str) -> str:
-    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-
-
-def _create_session(db: Session, user_id: str) -> str:
-    raw_token = secrets.token_urlsafe(32)
-    session = UserSession(
-        token_hash=_hash_token(raw_token),
-        user_id=user_id,
-        expires_at=datetime.utcnow() + timedelta(days=SESSION_TTL_DAYS),
-    )
-    db.add(session)
-    db.commit()
-    return raw_token
-
-
-def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> User:
-    if not credentials or credentials.scheme.lower() != "bearer" or not credentials.credentials:
-        raise HTTPException(status_code=401, detail="Authentication required")
-
-    token_hash = _hash_token(credentials.credentials)
-    session = db.query(UserSession).filter(UserSession.token_hash == token_hash).first()
-    if not session or session.expires_at <= datetime.utcnow():
-        if session:
-            db.delete(session)
-            db.commit()
-        raise HTTPException(status_code=401, detail="Invalid or expired session")
-
-    user = db.query(User).filter(User.id == session.user_id).first()
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid session user")
-    return user
+def _get_client_id(http_request: Request) -> Optional[str]:
+    """Read per-browser client workspace ID; never fall back to shared 'user1'."""
+    client_id = (http_request.headers.get("X-Client-Id") or "").strip()
+    if not client_id or client_id.lower() == "user1" or len(client_id) > 128:
+        return None
+    return client_id
 
 
 # ============= REQUEST/RESPONSE MODELS =============
-
-class AuthRequest(BaseModel):
-    username: str
-    password: str
-
 
 class AddDatabaseRequest(BaseModel):
     db_name: str
@@ -141,6 +78,7 @@ class DatabaseInfo(BaseModel):
 class QueryRequest(BaseModel):
     query: str
     connection_id: str
+    user_id: Optional[str] = None
 
 
 class QueryResponse(BaseModel):
@@ -176,92 +114,21 @@ async def health():
     return {"status": "healthy"}
 
 
-# ============= AUTHENTICATION ENDPOINTS =============
-
-@app.post("/api/auth/register")
-async def register(auth_req: AuthRequest, db: Session = Depends(get_db)):
-    username = (auth_req.username or "").strip().lower()
-    password = auth_req.password or ""
-
-    if not USERNAME_PATTERN.match(username):
-        raise HTTPException(
-            status_code=400,
-            detail="Username must be 3-50 characters (letters, numbers, ., _, @, -).",
-        )
-    if len(password) < 6:
-        raise HTTPException(
-            status_code=400,
-            detail="Password must be at least 6 characters long.",
-        )
-
-    existing = db.query(User).filter(User.username == username).first()
-    if existing:
-        raise HTTPException(status_code=409, detail="Username is already taken.")
-
-    user = User(
-        id=str(uuid.uuid4()),
-        username=username,
-        password_hash=_hash_password(password),
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    token = _create_session(db, user.id)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": {"id": user.id, "username": user.username},
-    }
-
-
-@app.post("/api/auth/login")
-async def login(auth_req: AuthRequest, db: Session = Depends(get_db)):
-    username = (auth_req.username or "").strip().lower()
-    password = auth_req.password or ""
-
-    user = db.query(User).filter(User.username == username).first()
-    if not user or not _verify_password(password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid username or password.")
-
-    token = _create_session(db, user.id)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": {"id": user.id, "username": user.username},
-    }
-
-
-@app.post("/api/auth/logout")
-async def logout(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-):
-    if credentials and credentials.credentials:
-        token_hash = _hash_token(credentials.credentials)
-        session = db.query(UserSession).filter(UserSession.token_hash == token_hash).first()
-        if session:
-            db.delete(session)
-            db.commit()
-    return {"success": True}
-
-
-@app.get("/api/auth/me")
-async def get_me(current_user: User = Depends(get_current_user)):
-    return {"id": current_user.id, "username": current_user.username}
-
-
 # ============= DATABASE CONNECTION ENDPOINTS =============
 
 @app.post("/api/databases/add")
 async def add_database(
+    http_request: Request,
     request: AddDatabaseRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
+    client_id = _get_client_id(http_request)
+    if not client_id:
+        raise HTTPException(status_code=400, detail="Missing client workspace identifier")
+
     manager = DatabaseManager(db)
     result = manager.add_database(
-        user_id=current_user.id,
+        user_id=client_id,
         db_name=request.db_name,
         db_type=request.db_type,
         host=request.host,
@@ -277,13 +144,21 @@ async def add_database(
 
 @app.get("/api/databases/list")
 async def list_databases(
+    http_request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
+    client_id = _get_client_id(http_request)
+    if not client_id:
+        return {
+            "user_id": "",
+            "total_databases": 0,
+            "databases": []
+        }
+
     manager = DatabaseManager(db)
-    databases = manager.get_user_databases(current_user.id)
+    databases = manager.get_user_databases(client_id)
     return {
-        "user_id": current_user.id,
+        "user_id": client_id,
         "total_databases": len(databases),
         "databases": databases
     }
@@ -292,11 +167,15 @@ async def list_databases(
 @app.delete("/api/databases/{connection_id}")
 async def delete_database(
     connection_id: str,
+    http_request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
+    client_id = _get_client_id(http_request)
+    if not client_id:
+        raise HTTPException(status_code=400, detail="Missing client workspace identifier")
+
     manager = DatabaseManager(db)
-    result = manager.delete_connection(connection_id, current_user.id)
+    result = manager.delete_connection(connection_id, client_id)
     if not result["success"]:
         raise HTTPException(status_code=404, detail=result["message"])
     return result
@@ -309,9 +188,12 @@ async def delete_database(
 async def execute_query(
     request: Request,           # ← slowapi requires this exact name
     query_req: QueryRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
+    client_id = _get_client_id(request)
+    if not client_id:
+        raise HTTPException(status_code=400, detail="Missing client workspace identifier")
+
     # ── Security validation ────────────────────────────────────────────────
     check = validate_query(query_req.query)
     if not check["safe"]:
@@ -327,9 +209,9 @@ async def execute_query(
 
     manager = DatabaseManager(db)
 
-    # Verified user-scoped lookup: a user can only query their own active connections.
+    # User-scoped lookup: a client can only query their own active connections.
     try:
-        conn_model = manager.get_connection(query_req.connection_id, current_user.id)
+        conn_model = manager.get_connection(query_req.connection_id, client_id)
         connection_string = manager.build_connection_string(conn_model)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -344,7 +226,7 @@ async def execute_query(
 
     query_log = QueryLog(
         id=str(uuid.uuid4()),
-        user_id=current_user.id,
+        user_id=client_id,
         db_connection_id=conn_model.id,
         query_text=query_req.query,
         success=response["success"],
@@ -369,21 +251,29 @@ async def execute_query(
 
 @app.get("/api/query-history")
 async def get_query_history(
+    http_request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
     limit: int = 20
 ):
+    client_id = _get_client_id(http_request)
+    if not client_id:
+        return {
+            "user_id": "",
+            "total_queries": 0,
+            "history": []
+        }
+
     logs = db.query(QueryLog).filter(
-        QueryLog.user_id == current_user.id
+        QueryLog.user_id == client_id
     ).order_by(QueryLog.executed_at.desc()).limit(limit).all()
 
     connections = db.query(DatabaseConnection).filter(
-        DatabaseConnection.user_id == current_user.id
+        DatabaseConnection.user_id == client_id
     ).all()
     conn_map = {c.id: f"{c.db_name} ({c.database})" for c in connections}
 
     return {
-        "user_id": current_user.id,
+        "user_id": client_id,
         "total_queries": len(logs),
         "history": [
             {

@@ -1,30 +1,9 @@
-from sqlalchemy import Column, String, DateTime, Boolean, Integer, Text, ForeignKey
+from sqlalchemy import Column, String, DateTime, Boolean, Integer, Text
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
 import uuid
 
 Base = declarative_base()
-
-
-class User(Base):
-    """Registered application user for isolated database ownership"""
-    __tablename__ = "users"
-
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    username = Column(String, unique=True, index=True, nullable=False)
-    password_hash = Column(String, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class UserSession(Base):
-    """Server-side verified bearer session tokens"""
-    __tablename__ = "user_sessions"
-
-    token_hash = Column(String, primary_key=True)
-    user_id = Column(String, ForeignKey("users.id"), index=True, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    expires_at = Column(DateTime, nullable=False)
-
 
 class DatabaseConnection(Base):
     """Store user's database connections"""
